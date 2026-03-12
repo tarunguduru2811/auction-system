@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum AuctionStatus {
+  PENDING
+  ACTIVE
+  ENDED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String
+  email     String   @unique
+  password  String
+  role      UserRole @default(USER)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  auctions      Auction[]
+  bids          Bid[]
+  watchlist     Watchlist[]
+  notifications Notification[]
+}
+
+model Auction {
+  id            String   @id @default(uuid())
+  title         String
+  description   String
+
+  startingPrice Float
+  currentPrice  Float
+  minIncrement  Float
+
+  startTime     DateTime
+  endTime       DateTime
+
+  status        AuctionStatus @default(PENDING)
+
+  sellerId String
+  seller   User @relation(fields: [sellerId], references: [id])
+
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+
+  bids      Bid[]
+  images    AuctionImage[]
+  watchlist Watchlist[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sellerId])
+  @@index([categoryId])
+}
+
+model Bid {
+  id        String   @id @default(uuid())
+  amount    Float
+
+  userId    String
+  auctionId String
+
+  user    User    @relation(fields: [userId], references: [id])
+  auction Auction @relation(fields: [auctionId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([auctionId])
+  @@index([userId])
+}
+
+model AuctionImage {
+  id        String @id @default(uuid())
+  url       String
+
+  auctionId String
+  auction   Auction @relation(fields: [auctionId], references: [id])
+
+  @@index([auctionId])
+}
+
+model Category {
+  id   String @id @default(uuid())
+  name String @unique
+
+  auctions Auction[]
+}
+
+model Watchlist {
+  id        String @id @default(uuid())
+
+  userId    String
+  auctionId String
+
+  user    User    @relation(fields: [userId], references: [id])
+  auction Auction @relation(fields: [auctionId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, auctionId])
+  @@index([userId])
+}
+
+model Notification {
+  id      String  @id @default(uuid())
+  message String
+  read    Boolean @default(false)
+
+  userId String
+  user   User @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
